@@ -266,10 +266,11 @@
           <div class="settings-group">
             <span class="settings-label" id="settings-language-label" data-i18n="settings.languageLabel">语言</span>
             <div class="segmented settings-segmented" role="group" aria-labelledby="settings-language-label">
-              <button type="button" data-setting-language="auto" aria-pressed="true" data-i18n="settings.languageAuto">跟随浏览器</button>
+              <button type="button" data-setting-language="auto" aria-pressed="true" data-i18n="settings.languageAuto">自动</button>
               <button type="button" data-setting-language="zh-CN" aria-pressed="false">简体中文</button>
               <button type="button" data-setting-language="en" aria-pressed="false">English</button>
             </div>
+            <p class="dialog-field-hint" data-i18n="settings.languageHint">自动模式会优先跟随宿主与浏览器语言；非中英文自动回退英文。</p>
           </div>
         </section>
 
@@ -278,10 +279,11 @@
           <div class="settings-group">
             <label class="settings-label" for="settings-projects-dir" data-i18n="settings.defaultDirLabel">默认工程目录</label>
             <div class="dialog-path-row">
-              <input id="settings-projects-dir" type="text" placeholder="留空则使用当前活动目录" data-i18n-placeholder="settings.defaultDirPlaceholder" autocomplete="off" spellcheck="false" />
+              <input id="settings-projects-dir" type="text" placeholder="留空则使用当前活动目录" data-i18n-placeholder="settings.defaultDirPlaceholder" aria-describedby="settings-default-dir-hint" autocomplete="off" spellcheck="false" />
               <button id="settings-browse-dir" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg><span data-i18n="common.browse">浏览</span></button>
               <button id="settings-clear-dir" class="icon-button" type="button" aria-label="清除默认目录" title="清除默认目录" data-i18n-aria-label="settings.clearDir" data-i18n-title="settings.clearDir" hidden><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
             </div>
+            <p id="settings-default-dir-hint" class="dialog-field-hint" data-i18n="settings.defaultDirHint">AI 新建工程未指定路径时的默认存放目录，也用作侧边栏文件选择器的起始路径。</p>
             <p id="settings-dir-status" class="dialog-field-hint" role="status" hidden></p>
           </div>
           <div class="settings-group">

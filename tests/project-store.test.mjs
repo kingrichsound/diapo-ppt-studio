@@ -705,3 +705,60 @@ test("persists settings atomically, normalizes malformed files, and applies rete
     verifyWidth: 1280,
   });
 });
+
+test("resolves omitted projectDir and aspect from settings and exposes settings in getProjectContext", (t) => {
+  const { dataDir, root } = fixture(t);
+  const nowDate = new Date();
+  const today = [
+    String(nowDate.getFullYear()).padStart(4, "0"),
+    String(nowDate.getMonth() + 1).padStart(2, "0"),
+    String(nowDate.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  // Empty context still includes settings.
+  const emptyContext = getProjectContext(dataDir);
+  assert.equal(emptyContext.project, null);
+  assert.deepEqual(emptyContext.settings, readSettings(dataDir));
+
+  // Omitting projectDir when defaultProjectsDir is empty throws an actionable error.
+  for (const projectDir of [undefined, "", "   "]) {
+    assert.throws(
+      () => initProject(dataDir, { projectDir, title: "No Default Dir" }),
+      /project_dir is required.*defaultProjectsDir/i,
+    );
+  }
+
+  // Configure defaultProjectsDir and defaultAspect = 4:3.
+  const projectsRoot = join(root, "Default Decks");
+  const saved = saveSettings(dataDir, {
+    defaultProjectsDir: projectsRoot,
+    defaultAspect: "4:3",
+    verifyWidth: 2400,
+  });
+  assert.deepEqual(getProjectContext(dataDir).settings, saved);
+
+  // Omitting projectDir and aspect derives <YYYY-MM-DD>-<slug> inside defaultProjectsDir and inherits defaultAspect.
+  const first = initProject(dataDir, { title: "Thesis Defense!" }).project;
+  assert.equal(first.projectDir, join(projectsRoot, `${today}-thesis-defense`));
+  assert.equal(first.aspect, "4:3");
+  assert.equal(first.id, "thesis-defense");
+  assert.match(text(join(first.projectDir, first.buildScript)), /slide_width = Inches\(10\)/);
+
+  // Second call with the same title gets a -2 suffix without colliding; explicit aspect overrides defaultAspect.
+  const second = initProject(dataDir, { title: "Thesis Defense!", aspect: "16:9" }).project;
+  assert.equal(second.projectDir, join(projectsRoot, `${today}-thesis-defense-2`));
+  assert.equal(second.aspect, "16:9");
+  assert.match(text(join(second.projectDir, second.buildScript)), /slide_width = Inches\(13\.333/);
+
+  // Omitting both projectDir and title falls back to "presentation".
+  const untitled = initProject(dataDir, {}).project;
+  assert.equal(untitled.projectDir, join(projectsRoot, `${today}-presentation`));
+  assert.equal(untitled.id, "presentation");
+  assert.equal(untitled.title, "Presentation");
+  assert.equal(untitled.aspect, "4:3");
+
+  // Active context also includes settings.
+  const activeContext = getProjectContext(dataDir);
+  assert.equal(activeContext.project.workspaceFile, untitled.workspaceFile);
+  assert.deepEqual(activeContext.settings, saved);
+});

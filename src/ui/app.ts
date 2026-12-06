@@ -167,10 +167,12 @@ const staticMessages: Record<ResolvedLanguage, Record<string, string>> = {
     "settings.themeLight": "浅色",
     "settings.themeDark": "深色",
     "settings.languageLabel": "语言",
-    "settings.languageAuto": "跟随浏览器",
+    "settings.languageAuto": "自动",
+    "settings.languageHint": "自动模式会优先跟随宿主与浏览器语言；非中英文自动回退英文。",
     "settings.projectHeading": "默认工程偏好",
     "settings.defaultDirLabel": "默认工程目录",
     "settings.defaultDirPlaceholder": "留空则使用当前活动目录",
+    "settings.defaultDirHint": "AI 新建工程未指定路径时的默认存放目录，也用作侧边栏文件选择器的起始路径。",
     "settings.clearDir": "清除默认目录",
     "settings.defaultAspectLabel": "默认画幅",
     "settings.snapshotHeading": "快照与验片",
@@ -255,9 +257,11 @@ const staticMessages: Record<ResolvedLanguage, Record<string, string>> = {
     "settings.themeDark": "Dark",
     "settings.languageLabel": "Language",
     "settings.languageAuto": "Auto",
+    "settings.languageHint": "Auto follows host and browser locale, falling back to English for other languages.",
     "settings.projectHeading": "Default Project Preferences",
     "settings.defaultDirLabel": "Default Projects Folder",
     "settings.defaultDirPlaceholder": "Leave blank to use active folder",
+    "settings.defaultDirHint": "Default folder when AI creates a project without a path, and starting folder for the file picker.",
     "settings.clearDir": "Clear default folder",
     "settings.defaultAspectLabel": "Default Aspect Ratio",
     "settings.snapshotHeading": "Snapshots & Verification",
@@ -327,13 +331,14 @@ const busyActivityLabels: Record<ResolvedLanguage, Record<BusyActivity, string>>
 
 function detectBrowserLanguage(localeHint?: string): ResolvedLanguage {
   const candidates: string[] = [];
-  if (Array.isArray(navigator.languages) && navigator.languages.length > 0) {
-    candidates.push(...navigator.languages);
-  } else if (typeof navigator.language === "string" && navigator.language.trim()) {
-    candidates.push(navigator.language);
-  }
   if (typeof localeHint === "string" && localeHint.trim()) {
     candidates.push(localeHint);
+  }
+  if (Array.isArray(navigator.languages)) {
+    candidates.push(...navigator.languages);
+  }
+  if (typeof navigator.language === "string" && navigator.language.trim()) {
+    candidates.push(navigator.language);
   }
   const primary = candidates.find((tag) => typeof tag === "string" && tag.trim().length > 0)?.trim().toLowerCase() ?? "";
   if (primary.startsWith("zh")) return "zh-CN";
@@ -2557,9 +2562,14 @@ function closeSettingsDialog() {
 function applyContext(context?: HostContext, changes = context) {
   if (!context || !changes) return;
   const root = document.documentElement;
-  if (typeof context.locale === "string" && context.locale.trim()) {
-    hostLocale = context.locale;
-    if (settings.language === "auto") applyLanguage();
+  if ("locale" in changes || typeof context.locale === "string") {
+    const nextLocale = typeof context.locale === "string" && context.locale.trim()
+      ? context.locale.trim()
+      : undefined;
+    if (nextLocale !== hostLocale) {
+      hostLocale = nextLocale;
+      if (settings.language === "auto") applyLanguage();
+    }
   }
   if (changes.theme && (changes.theme === "light" || changes.theme === "dark")) {
     if (changes.theme !== root.dataset.hostTheme) {

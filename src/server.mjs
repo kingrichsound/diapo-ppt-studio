@@ -325,8 +325,13 @@ export function createStudioServer({
       throw new Error("The live preview is stale after a snapshot restore. Run full verification before verifying individual slides.");
     }
     const localPreview = project && projectPath(projectDir, previewDir);
+    let effectiveWidth = width;
+    if (effectiveWidth === undefined) {
+      const { verifyWidth } = await store.readSettings(dataDir);
+      if (verifyWidth !== 1600) effectiveWidth = verifyWidth;
+    }
     const args = [deckPath, "--out", outDir];
-    appendOption(args, "--width", width);
+    appendOption(args, "--width", effectiveWidth);
     appendOption(args, "--slides", slides);
     appendOption(args, "--com-timeout", com_timeout);
     const options = { ...engineOptions(cwd, com_timeout), returnFailure: true };
@@ -382,15 +387,22 @@ export function createStudioServer({
     auto_setup: z.boolean().optional(),
   }, ({ auto_setup }) => runner.runDoctor(dataDir, { autoSetup: auto_setup }));
 
-  const createInputs = { project_dir: pathArg, template_path: pathArg.optional(), aspect: aspectArg };
+  const createCommonInputs = { template_path: pathArg.optional(), aspect: aspectArg };
   const createProject = ({ project_dir, title, template_path, aspect }) =>
     store.initProject(dataDir, { projectDir: project_dir, title, templatePath: template_path, aspect });
-  tool("ppt_project_init", "Create a Diapo PPT Studio workspace and make it active.", {
-    ...createInputs, title: pathArg.optional(),
-  }, createProject);
+  tool(
+    "ppt_project_init",
+    "Create a Diapo PPT Studio workspace and make it active. Omit project_dir when defaultProjectsDir is configured in user settings; aspect defaults to settings.defaultAspect.",
+    { project_dir: pathArg.optional(), ...createCommonInputs, title: pathArg.optional() },
+    createProject,
+  );
 
-  tool("ppt_project_context", "Read the active or specified workspace, annotations, and revision context.",
-    workspaceInputs, ({ workspace_file, project_dir }) => store.getProjectContext(dataDir, workspace_file ?? project_dir));
+  tool(
+    "ppt_project_context",
+    "Read the active or specified workspace, annotations, revision context, and persistent user settings (defaultProjectsDir, defaultAspect, verifyWidth, etc.).",
+    workspaceInputs,
+    ({ workspace_file, project_dir }) => store.getProjectContext(dataDir, workspace_file ?? project_dir),
+  );
 
   tool("ppt_inspect_template", "Write a template map and optionally render its preview.", {
     template_path: pathArg.optional(), project_dir: pathArg.optional(),
@@ -459,7 +471,7 @@ export function createStudioServer({
     });
   });
 
-  tool("ppt_verify_deck", "Verify a PowerPoint deck, publish previews, and optionally snapshot a project.", {
+  tool("ppt_verify_deck", "Verify a PowerPoint deck, publish previews, and optionally snapshot a project. Omit width to use settings.verifyWidth.", {
     deck_path: pathArg, project_dir: pathArg.optional(), out_dir: pathArg.optional(),
     com_timeout: comTimeout, ...verificationInputs,
   }, async (input) => {
@@ -500,7 +512,7 @@ export function createStudioServer({
     return getProjectState({ workspace_file: project.workspaceFile });
   });
   tool("ui_create_project", "Create a PPT Studio workspace and make it active.", {
-    ...createInputs, title: z.string().trim().min(1),
+    project_dir: pathArg, ...createCommonInputs, title: z.string().trim().min(1),
   }, async (input) => {
     const { project } = await createProject(input);
     return getProjectState({ workspace_file: project.workspaceFile });
@@ -570,15 +582,7 @@ export function createStudioServer({
 
   tool("ui_verify_slides", "Verify the current deck and refresh slide previews.", {
     project_dir: pathArg, ...verificationInputs,
-  }, async (input) => {
-    if (input.width === undefined) {
-      const { verifyWidth } = await store.readSettings(dataDir);
-      if (verifyWidth !== 1600) {
-        return verifyProjectDeck({ ...input, width: verifyWidth }, input.project_dir);
-      }
-    }
-    return verifyProjectDeck(input, input.project_dir);
-  });
+  }, (input) => verifyProjectDeck(input, input.project_dir));
 
   tool("ui_get_settings", "Read persistent Diapo PPT Studio user settings.", {}, async () => ({
     settings: await store.readSettings(dataDir),

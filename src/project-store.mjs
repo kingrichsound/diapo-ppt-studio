@@ -495,23 +495,54 @@ export function openWorkspace(dataDir, workspaceOrDir, { setActive = true } = {}
 
 export const registerProject = openWorkspace;
 
-export function initProject(dataDir, { projectDir, title, templatePath, aspect = "16:9" }) {
-  projectDir = resolve(projectDir);
+function safeSlug(text) {
+  let slug = (text ?? "").toLowerCase().replace(/[^\p{Letter}\p{Number}]+/gu, "-").replace(/^-|-$/g, "") || "presentation";
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(slug)) slug = "presentation-" + slug;
+  return slug;
+}
+
+function localDateStamp(date = new Date()) {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function resolveDefaultProjectDir(defaultProjectsDir, title) {
+  const baseDir = resolve(defaultProjectsDir);
+  const baseName = `${localDateStamp()}-${safeSlug(title)}`;
+  let candidate = join(baseDir, baseName);
+  for (let suffix = 2; statSync(candidate, { throwIfNoEntry: false }) || lstatSync(candidate, { throwIfNoEntry: false }); suffix += 1) {
+    candidate = join(baseDir, `${baseName}-${suffix}`);
+  }
+  return candidate;
+}
+
+export function initProject(dataDir, { projectDir, title, templatePath, aspect } = {}) {
+  const userSettings = readSettings(dataDir);
+  const effectiveAspect = aspect ?? userSettings.defaultAspect;
+  const derivedDir = !(typeof projectDir === "string" && projectDir.trim());
+  if (!derivedDir) {
+    projectDir = resolve(projectDir);
+  } else if (userSettings.defaultProjectsDir) {
+    projectDir = resolveDefaultProjectDir(userSettings.defaultProjectsDir, title);
+  } else {
+    throw new Error("project_dir is required when defaultProjectsDir is not configured in Diapo settings.");
+  }
   const existing = workspaceFiles(projectDir);
   if (existing.length > 1) locateWorkspace(projectDir);
   let project;
   if (existing.length === 1) {
     project = readProject(projectDir);
   } else {
-    title = title?.trim() || basename(projectDir) || "Presentation";
-    let id = title.toLowerCase().replace(/[^\p{Letter}\p{Number}]+/gu, "-").replace(/^-|-$/g, "") || "presentation";
-    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id)) id = "presentation-" + id;
+    title = title?.trim() || (derivedDir ? "Presentation" : basename(projectDir)) || "Presentation";
+    const id = safeSlug(title);
     const workspaceFile = join(projectDir, id + ".pptstudio.json");
-    const source = templatePath ? templateSource(projectDir, templatePath) : null;
+    const source = templatePath ? templateSource(derivedDir ? process.cwd() : projectDir, templatePath) : null;
     for (const folder of ["src/slides", "src/diagrams", "assets", "output/preview", "template/preview", SNAPSHOTS + "/blobs", SNAPSHOTS + "/decks"]) {
       ensureDir(join(projectDir, folder));
     }
-    const raw = newProject(id, title, aspect, source ? copyTemplate(projectDir, source) : null, readSettings(dataDir).retentionCount);
+    const raw = newProject(id, title, effectiveAspect, source ? copyTemplate(projectDir, source) : null, userSettings.retentionCount);
     project = hydrateProject(workspaceFile, raw);
     writeIfMissing(join(projectDir, ANNOTATIONS), JSON.stringify({ version: 1, items: [] }, null, 2) + "\n");
     writeIfMissing(join(snapshotRoot(project), "history.json"), JSON.stringify(readHistory(project), null, 2) + "\n");
@@ -527,7 +558,7 @@ export function initProject(dataDir, { projectDir, title, templatePath, aspect =
         "",
       ].join("\n")
     );
-    writeIfMissing(join(projectDir, "src", "build.py"), starterBuild(workspaceFile, aspect));
+    writeIfMissing(join(projectDir, "src", "build.py"), starterBuild(workspaceFile, effectiveAspect));
     writeIfMissing(join(projectDir, "src", "slides", "s01_cover.py"), STARTER_COVER);
     writeGitIgnore(projectDir);
     writeJson(workspaceFile, raw);
@@ -580,11 +611,12 @@ export function updateProject(dataDir, workspaceOrDir, patch) {
 }
 
 export function getProjectContext(dataDir, workspaceOrDir) {
+  const settings = readSettings(dataDir);
   workspaceOrDir ??= listProjects(dataDir).activeWorkspaceFile;
   if (!workspaceOrDir) {
     return {
       project: null, openAnnotations: [], resolvedCount: 0, latestSnapshot: null,
-      snapshotsCount: 0, recentCommits: [], previewSlides: [],
+      snapshotsCount: 0, recentCommits: [], previewSlides: [], settings,
     };
   }
   const { project, annotations, history } = loadProject(workspaceOrDir);
@@ -596,6 +628,7 @@ export function getProjectContext(dataDir, workspaceOrDir) {
     snapshotsCount: history.snapshots.length,
     recentCommits: getRecentGitLog(project.projectDir),
     previewSlides: listPreviewSlides(project.workspaceFile),
+    settings,
   };
 }
 

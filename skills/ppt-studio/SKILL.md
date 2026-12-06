@@ -10,8 +10,8 @@ All engine paths (`PLUGIN_ROOT`) and shared Python `.venv`/cache (`PLUGIN_DATA`)
 ## Core Workflow
 
 1. **Initialize or Resume a Project Anchor**
-   - Call `ppt_project_init(project_dir, title?, template_path?, aspect?)` to create a Workspace v2 and initialize local Git history. With `template_path`, Studio copies the `.pptx` or `.potx` into `template/` and records its SHA-256 digest and provenance in the anchor. The starter build and template tools use the local copy.
-   - Call `ppt_project_context(workspace_file?)` to resume, or pass `project_dir` if the directory has one `*.pptstudio.json` anchor. The workspace can be moved as a directory and reopened from its anchor. Reopened workspaces keep their existing `src/build.py`. The context includes open annotations, recent Git commits, and snapshot metadata.
+   - Call `ppt_project_context(workspace_file?)` first to inspect user `settings` (`defaultProjectsDir`, `defaultAspect`, `verifyWidth`, etc.) or resume an active project (pass `project_dir` if a directory has one `*.pptstudio.json` anchor). Workspaces can be moved and reopened from their anchor while keeping their existing `src/build.py`. The context includes open annotations, recent Git commits, snapshot metadata, and user `settings`.
+   - Call `ppt_project_init(project_dir?, title?, template_path?, aspect?)` to create a Workspace v2 and initialize local Git history. When the user does not specify a folder, omit `project_dir` if `settings.defaultProjectsDir` is set so Diapo creates `<YYYY-MM-DD>-<slug>` automatically under their default folder; if `defaultProjectsDir` is unset, pass an explicit `project_dir` in the current workspace (or ask the user). Omit `aspect` unless the user specifically requests a different ratio so `settings.defaultAspect` applies automatically. With `template_path`, Studio copies the `.pptx` or `.potx` into `template/` and records its SHA-256 digest and provenance in the anchor. The starter build and template tools use the local copy.
 
    ```text
    <slug>.pptstudio.json
@@ -49,6 +49,7 @@ All engine paths (`PLUGIN_ROOT`) and shared Python `.venv`/cache (`PLUGIN_DATA`)
 5. **Verify, Snapshot & Review in Side Pane**
    - Call `ppt_verify_deck(deck_path, project_dir?, slides?, width?, create_snapshot?, snapshot_note?)`.
      - Use `slides` (e.g. `"7"` or `"3,7-9"`) for fast intra-slide edits; run full verification (omit `slides`) after adding/deleting/reordering slides or before final delivery.
+     - Omit `width` unless the user specifically requests a different export resolution so `settings.verifyWidth` applies automatically.
    - Call `ppt_open_studio(workspace_file?)` or pass `project_dir` to open or refresh the **Diapo PPT Studio** side pane. The user can inspect slides, toggle shape overlays, add pin or box annotations, compare snapshots, lock milestones, and send annotated feedback to the chat.
    - After addressing user annotations, mark them done with `ppt_annotation_resolve(project_dir, annotation_ids, resolution_note?)` and capture a new snapshot (`ppt_snapshot_create`) so the user can visually compare the diff in the side pane.
 

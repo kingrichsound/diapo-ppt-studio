@@ -94,7 +94,7 @@ async function fixture(t, projectDir = resolve("example project")) {
     },
     getProjectContext(dir, folder) {
       calls.push(["context", dir, folder]);
-      return { project, openAnnotations: annotations.filter((item) => item.status === "open") };
+      return { project, openAnnotations: annotations.filter((item) => item.status === "open"), settings: { ...settings } };
     },
     upsertAnnotation(folder, annotation) {
       assert.equal(folder, projectDir);
@@ -639,15 +639,33 @@ test("reads and saves settings, syncs project retentionCount, runs UI doctor, an
     resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "2400",
   ], { cwd: projectDir, returnFailure: true }]);
 
-  // Explicit width overrides settings.verifyWidth.
+  // ppt_verify_deck also defaults width to settings.verifyWidth when omitted (project and standalone).
+  await structured("ppt_verify_deck", { project_dir: projectDir, deck_path: "output/example.pptx" });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "2400",
+  ], { cwd: projectDir, returnFailure: true }]);
+  await structured("ppt_verify_deck", { deck_path: "standalone.pptx" });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve("standalone.pptx"), "--out", resolve("preview"), "--width", "2400",
+  ], { cwd: process.cwd(), returnFailure: true }]);
+
+  // Explicit width overrides settings.verifyWidth on both ui_verify_slides and ppt_verify_deck.
   await structured("ui_verify_slides", { project_dir: projectDir, width: 1280 });
   assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
     resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "1280",
+  ], { cwd: projectDir, returnFailure: true }]);
+  await structured("ppt_verify_deck", { project_dir: projectDir, deck_path: "output/example.pptx", width: 1920 });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "1920",
   ], { cwd: projectDir, returnFailure: true }]);
 
   // When verifyWidth is reset to 1600, --width is omitted (engine default is 1600).
   await structured("ui_save_settings", { verifyWidth: 1600 });
   await structured("ui_verify_slides", { project_dir: projectDir });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"),
+  ], { cwd: projectDir, returnFailure: true }]);
+  await structured("ppt_verify_deck", { project_dir: projectDir, deck_path: "output/example.pptx" });
   assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
     resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"),
   ], { cwd: projectDir, returnFailure: true }]);
@@ -658,20 +676,44 @@ test("persists settings via MCP tools across workspace creation and project rete
   t.after(() => rm(root, { recursive: true, force: true }));
   const testDataDir = join(root, "data");
   const dir = join(root, "Demo");
-  const { structured } = await connect(t, createStudioServer({ dataDir: testDataDir }));
+  const { call, structured } = await connect(t, createStudioServer({ dataDir: testDataDir }));
 
   const initial = await structured("ui_get_settings");
   assert.equal(initial.settings.retentionCount, 5);
   assert.equal(initial.settings.verifyWidth, 1600);
 
+  // Empty ppt_project_context returns settings; ppt_project_init without project_dir fails when defaultProjectsDir is unset.
+  const emptyCtx = await structured("ppt_project_context");
+  assert.equal(emptyCtx.project, null);
+  assert.deepEqual(emptyCtx.settings, initial.settings);
+  const missingDir = await call("ppt_project_init", { title: "Needs Folder" });
+  assert.equal(missingDir.isError, true);
+  assert.match(missingDir.content[0].text, /project_dir is required.*defaultProjectsDir/i);
+
+  const defaultProjectsDir = join(root, "AutoProjects");
   await structured("ui_save_settings", {
     theme: "light",
     language: "zh-CN",
     defaultAspect: "4:3",
-    defaultProjectsDir: root,
+    defaultProjectsDir,
     retentionCount: 3,
     verifyWidth: 1280,
   });
+
+  // ppt_project_init with omitted project_dir and aspect uses saved defaultProjectsDir and defaultAspect.
+  const autoCreated = await structured("ppt_project_init", { title: "AI Keynote" });
+  assert.equal(dirname(autoCreated.project.projectDir), defaultProjectsDir);
+  assert.match(autoCreated.project.projectDir, /\d{4}-\d{2}-\d{2}-ai-keynote$/);
+  assert.equal(autoCreated.project.aspect, "4:3");
+  assert.equal(autoCreated.project.review.retentionCount, 3);
+  const secondAuto = await structured("ppt_project_init", { title: "AI Keynote" });
+  assert.equal(secondAuto.project.projectDir, autoCreated.project.projectDir + "-2");
+
+  const activeCtx = await structured("ppt_project_context");
+  assert.equal(activeCtx.project.workspaceFile, secondAuto.project.workspaceFile);
+  assert.equal(activeCtx.settings.defaultProjectsDir, defaultProjectsDir);
+  assert.equal(activeCtx.settings.defaultAspect, "4:3");
+  assert.equal(activeCtx.settings.verifyWidth, 1280);
 
   const created = await structured("ui_create_project", { project_dir: dir, title: "Settings Demo", aspect: "4:3" });
   assert.equal(created.project.review.retentionCount, 3);
@@ -1109,7 +1151,8 @@ test("rejects malformed tool input before calling the backend", async (t) => {
   const invalid = [
     ["ppt_open_studio", { slide_number: 0 }],
     ["ppt_doctor", { auto_setup: "true" }],
-    ["ppt_project_init", { title: "Missing path" }],
+    ["ppt_project_init", { project_dir: "" }],
+    ["ppt_project_init", { aspect: "5:4" }],
     ["ppt_project_context", { project_dir: 3 }],
     ["ppt_inspect_template", { template_path: "template.potx", com_timeout: -1 }],
     ["ppt_clone_template", { template_path: "template.potx", pages: [0], out_path: "deck.pptx" }],
@@ -1122,6 +1165,7 @@ test("rejects malformed tool input before calling the backend", async (t) => {
     ["ppt_annotation_resolve", { project_dir: projectDir, annotation_ids: [] }],
     ["ui_list_projects", { unexpected: true }],
     ["ui_open_workspace", { workspace_file: "" }],
+    ["ui_create_project", { title: "Missing path" }],
     ["ui_create_project", { project_dir: projectDir, title: " " }],
     ["ui_create_project", { project_dir: projectDir, title: "Valid title", aspect: "5:4" }],
     ["ui_pick_path", { mode: "pdf" }],
