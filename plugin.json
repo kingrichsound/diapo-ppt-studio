@@ -1,0 +1,12 @@
+{
+  "name": "agy-ppt-studio",
+  "displayName": "Diapo PPT Studio",
+  "version": "0.1.0",
+  "description": "Diapo PPT Studio — project-anchored PowerPoint production workflow with template cloning, native Morph, PowerPoint COM verification, deduplicated snapshots, and an interactive side-pane review & annotation UI.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 Diapo 侧边栏，查看当前工程与审片批注",
+    "用 Diapo 初始化一个 PPT 工程并绑定学校模板，先建档再规划逐页大纲",
+    "用 Diapo 把侧边栏留的未解决批注全部改完并局部验片刷新"
+  ]
+}

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diapo PPT Studio</title>
+  <!--__APP_STYLE__-->
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-presentation" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="icon-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8m0-5v5h5"/></symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Zm-1 0v4a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="icon-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="icon-wipe" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></symbol>
+  </svg>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-presentation"/></svg></span>
+        <h1>Diapo PPT Studio</h1>
+        <span id="status-chip" class="status-chip" data-status="loading" role="status"><span id="status-label">连接中</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗主题">
+          <svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg>
+        </button>
+        <button id="workspace-dialog-trigger" class="soft" type="button" aria-haspopup="dialog" disabled><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>打开 / 新建</button>
+      </div>
+    </header>
+    <section class="card project-card" aria-label="工程与版本">
+      <div class="project-selects">
+        <select id="project" aria-label="工程" disabled><option>正在连接…</option></select>
+        <select id="snapshot" aria-label="版本" hidden></select>
+      </div>
+      <p id="project-meta" class="project-meta" hidden>
+        <span id="project-template" hidden></span>
+        <span id="project-stage" hidden></span>
+      </p>
+      <div id="version-toolbar" class="version-toolbar" hidden>
+        <div class="toolbar-actions">
+          <button id="capture" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg>快照</button>
+          <button id="milestone" class="soft" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg>里程碑</button>
+          <button id="restore" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restore"/></svg>恢复</button>
+        </div>
+        <div class="toolbar-actions">
+          <button id="verify-page" class="soft" type="button">刷新本页</button>
+          <button id="verify-all" class="primary" type="button">全量验片</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="notice" class="notice" hidden>
+      <span id="message" role="status" aria-live="polite"></span>
+      <button id="retry" class="soft" type="button" hidden>重试</button>
+      <button id="dismiss" class="icon-button" type="button" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </section>
+    <main id="empty" class="empty-state">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-presentation"/></svg></span>
+      <h2 id="empty-title">正在连接审片台</h2>
+      <p id="empty-detail">正在读取工程和审片记录。</p>
+      <div id="empty-actions" class="empty-actions" hidden>
+        <button id="empty-open" class="primary" type="button" aria-haspopup="dialog" disabled>打开工程</button>
+        <button id="empty-create" class="soft" type="button" aria-haspopup="dialog" disabled>新建工程</button>
+      </div>
+    </main>
+
+    <main id="workspace" class="workspace" hidden>
+      <div class="card gallery">
+        <section class="stage-panel" aria-labelledby="stage-title">
+          <header class="panel-header">
+            <div class="section-title">
+              <h2 id="stage-title">审片画布</h2>
+              <span id="page-position" class="badge badge-meta"></span>
+            </div>
+            <label class="approval">
+              <input id="approval" type="checkbox" />
+              <span class="badge approval-pill">
+                <svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>
+                <span id="approval-label">本页通过</span>
+              </span>
+            </label>
+          </header>
+          <div class="stage-controls">
+            <div id="modes" class="segmented" role="group" aria-label="画布交互模式">
+              <button type="button" data-mode="browse" aria-pressed="true">形状热区</button>
+              <button type="button" data-mode="pin" aria-pressed="false">插图钉</button>
+              <button type="button" data-mode="box" aria-pressed="false">框选区域</button>
+            </div>
+            <button id="compare-toggle" class="soft" type="button" aria-expanded="false" aria-controls="compare-controls">对比版本</button>
+          </div>
+          <div id="compare-controls" class="compare-controls" hidden>
+            <label for="before-version">修改前</label>
+            <select id="before-version"></select>
+            <span id="after-version" class="muted"></span>
+          </div>
+          <p id="snapshot-detail" class="snapshot-detail" hidden></p>
+          <div id="preview-stale" class="preview-stale" hidden>
+            <p role="status">已恢复历史快照，预览尚未同步。请先全量验片，再添加批注或拍快照。</p>
+            <button id="verify-stale" class="primary" type="button" aria-label="立即全量验片">立即验片</button>
+          </div>
+          <div id="canvas-bay" class="canvas-bay">
+            <div id="canvas-placeholder" class="canvas-placeholder" role="status"></div>
+            <div id="canvas" class="canvas" hidden>
+              <img id="slide-image" draggable="false" alt="" />
+              <img id="before-image" class="before-image" draggable="false" alt="" hidden />
+              <div id="split-bar" class="split-bar" aria-hidden="true" hidden>
+                <span class="split-handle"><svg class="icon"><use href="#icon-wipe"/></svg></span>
+              </div>
+              <div id="hotspots" class="overlay"></div>
+              <div id="markers" class="overlay"></div>
+              <div id="drag-box" class="drag-box" aria-hidden="true" hidden></div>
+            </div>
+            <form id="annotation-form" class="annotation-form" hidden>
+              <header class="editor-header">
+                <h3 id="editor-title">添加批注</h3>
+                <button id="editor-close" class="icon-button" type="button" aria-label="关闭批注编辑器"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+              </header>
+              <p id="editor-location" class="editor-location"></p>
+              <ul id="editor-hits" class="editor-hits" hidden></ul>
+              <label for="comment">修改意见</label>
+              <textarea id="comment" rows="3" placeholder="描述需要调整的内容…" required></textarea>
+              <footer class="editor-actions"><button id="editor-save" class="primary" type="submit">保存批注</button></footer>
+            </form>
+          </div>
+          <div id="wipe-controls" class="wipe-controls" hidden>
+            <button id="show-before" class="soft" type="button" title="只显示修改前版本">修改前</button>
+            <input id="wipe" type="range" min="0" max="100" value="50" aria-label="修改前版本的显示比例" />
+            <button id="show-after" class="soft" type="button" title="只显示修改后版本">修改后</button>
+          </div>
+          <footer id="stage-footer" class="stage-footer">
+            <span id="stage-hint"></span>
+            <button id="retry-shapes" class="soft" type="button" hidden>重试加载形状</button>
+          </footer>
+        </section>
+
+        <nav class="film-panel" aria-labelledby="film-title">
+          <header class="panel-header film-header">
+            <div class="section-title"><h2 id="film-title">幻灯片</h2><span id="slide-count" class="badge badge-meta"></span></div>
+            <div class="page-nav">
+              <button id="prev-slide" class="icon-button" type="button" aria-label="上一页"><svg class="icon" aria-hidden="true"><use href="#icon-prev"/></svg></button>
+              <button id="next-slide" class="icon-button" type="button" aria-label="下一页"><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+            </div>
+          </header>
+          <div id="filmstrip" class="filmstrip"></div>
+        </nav>
+      </div>
+
+      <section class="card queue-panel" aria-labelledby="queue-title">
+        <header class="panel-header">
+          <div class="section-title"><h2 id="queue-title">批注队列</h2><span id="open-count" class="badge badge-warn"></span></div>
+          <div class="queue-filters">
+            <div class="segmented" role="group" aria-label="批注页范围">
+              <button type="button" data-scope="page" aria-pressed="true">当前页</button>
+              <button type="button" data-scope="all" aria-pressed="false">全部页</button>
+            </div>
+            <select id="annotation-filter" aria-label="批注状态">
+              <option value="open">待处理</option>
+              <option value="resolved">已解决</option>
+              <option value="all">全部状态</option>
+            </select>
+          </div>
+        </header>
+        <div id="annotation-list" class="annotation-list"></div>
+        <footer id="relay" class="relay">
+          <button id="send" class="primary" type="button" hidden>发给 Agent 修改</button>
+          <button id="context" class="soft" type="button" hidden>挂到下条消息</button>
+          <p id="relay-hint" class="muted" hidden></p>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="tool-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <form id="dialog-form">
+      <header class="editor-header">
+        <h2 id="dialog-title"></h2>
+        <div id="workspace-tabs" class="segmented workspace-tabs" role="tablist" aria-label="工程操作" hidden>
+          <button id="workspace-open-tab" type="button" role="tab" aria-controls="workspace-open-panel" aria-selected="true">打开工程</button>
+          <button id="workspace-create-tab" type="button" role="tab" aria-controls="workspace-create-panel" aria-selected="false" tabindex="-1">新建工程</button>
+        </div>
+        <button id="dialog-close" class="icon-button" type="button" aria-label="关闭弹窗"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+      </header>
+      <p id="dialog-description" class="dialog-description muted" hidden></p>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <div id="workspace-fields" hidden>
+        <div id="workspace-open-panel" role="tabpanel" aria-labelledby="workspace-open-tab">
+          <fieldset class="dialog-fields">
+            <div class="dialog-path-field">
+              <label for="workspace-file">工作区文件（<code>*.pptstudio.json</code>）</label>
+              <div class="dialog-path-row">
+                <input id="workspace-file" name="workspace_file" type="text" placeholder="选择或输入文件路径" autocomplete="off" spellcheck="false" required />
+                <button class="soft" type="button" data-picker="workspace"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>选择文件</button>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <div id="workspace-create-panel" role="tabpanel" aria-labelledby="workspace-create-tab" hidden>
+          <fieldset class="dialog-fields" disabled>
+            <label for="project-title">工程标题
+              <input id="project-title" name="title" type="text" placeholder="毕业设计答辩汇报" autocomplete="off" required />
+            </label>
+            <div class="dialog-path-field">
+              <label for="project-dir">存放目录</label>
+              <div class="dialog-path-row">
+                <input id="project-dir" name="project_dir" type="text" placeholder="选择或输入目录路径" autocomplete="off" spellcheck="false" required />
+                <button class="soft" type="button" data-picker="folder"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg>浏览</button>
+              </div>
+            </div>
+            <div class="dialog-path-field">
+              <label for="template-path">绑定模板（可选）</label>
+              <div class="dialog-path-row">
+                <input id="template-path" name="template_path" type="text" placeholder=".pptx / .potx" autocomplete="off" spellcheck="false" aria-describedby="template-hint" />
+                <button class="soft" type="button" data-picker="template"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>选模板</button>
+              </div>
+              <p id="template-hint" class="dialog-field-hint">模板副本会自动保存到工程的 <code>template/</code> 目录。</p>
+            </div>
+            <fieldset class="aspect-field">
+              <legend>画幅</legend>
+              <div class="segmented aspect-options">
+                <label><input type="radio" name="aspect" value="16:9" checked /><span>16:9</span></label>
+                <label><input type="radio" name="aspect" value="4:3" /><span>4:3</span></label>
+              </div>
+            </fieldset>
+          </fieldset>
+        </div>
+      </div>
+      <p id="dialog-path-status" class="dialog-path-status" role="status" hidden></p>
+      <p id="dialog-error" class="dialog-error" role="alert" hidden></p>
+      <footer class="editor-actions">
+        <button id="dialog-cancel" class="soft" type="button">取消</button>
+        <button id="dialog-submit" class="primary" type="submit">确认</button>
+      </footer>
+    </form>
+  </dialog>
+  <!--__APP_SCRIPT__-->
+</body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.pptx
+*.potx
+*.log
+.DS_Store
+Thumbs.db

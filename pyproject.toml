@@ -1,0 +1,15 @@
+[project]
+name = "agy-ppt-studio"
+version = "0.1.0"
+description = "Project-isolated Python toolchain for PPTX template inspection, XML manipulation, Morph injection, and visual QA."
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "python-pptx>=1.0.2",
+    "Pillow>=11.0.0",
+    "defusedxml>=0.7.1",
+    "lxml>=5.3.0",
+]
+
+[project.urls]
+Repository = "https://github.com/kingrichsound/diapo-ppt-studio"
