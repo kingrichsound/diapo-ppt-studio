@@ -212,7 +212,7 @@ input[type="range"] { accent-color: var(--btn-primary-bg); }
   color: var(--btn-primary-fg);
 }
 .topbar-actions { flex: none; gap: 6px; }
-.theme-toggle { background: var(--surface); box-shadow: var(--shadow-chip); }
+.settings-trigger { background: var(--surface); box-shadow: var(--shadow-chip); }
 .status-chip {
   display: inline-flex;
   align-items: center;
@@ -662,6 +662,177 @@ dialog .editor-actions .soft { min-height: 32px; }
 .dialog-path-status, .dialog-error { overflow-wrap: anywhere; }
 .dialog-path-status { color: var(--ink-2); }
 .dialog-error { color: var(--err); }
+
+.settings-dialog {
+  width: min(420px, 100% - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
+}
+.settings-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
+  min-width: 0;
+}
+.settings-header {
+  flex: none;
+  padding: 13px 14px 10px;
+}
+.settings-body {
+  display: grid;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 14px 4px;
+}
+.settings-section {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+.settings-section-title {
+  color: var(--ink-1);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.settings-group {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.settings-label {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.settings-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.settings-segmented button {
+  padding-inline: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-save-status[data-state="saved"] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.settings-save-status[data-state="saving"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.settings-dialog .dialog-path-row input {
+  background: var(--surface);
+  box-shadow: var(--shadow-chip);
+}
+.settings-dialog .dialog-path-row input:focus {
+  background-color: var(--surface);
+  box-shadow: 0 0 0 2px var(--focus-ring-soft);
+}
+.settings-dialog .dialog-path-row button.soft {
+  background: var(--surface);
+  box-shadow: var(--shadow-chip);
+}
+.settings-dialog .dialog-path-row button.soft:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.settings-doctor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-doctor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.settings-doctor-actions button {
+  min-height: 26px;
+  padding-inline: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow-chip);
+  font-size: 11px;
+}
+.settings-doctor-actions button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.doctor-results {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.doctor-empty {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.doctor-summary {
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+}
+.doctor-summary[data-ok="false"] {
+  color: var(--warn);
+}
+.doctor-row {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.doctor-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.doctor-name {
+  color: var(--ink-1);
+  font-size: 11.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doctor-pill {
+  flex: none;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.doctor-pill[data-ok="false"] {
+  background: var(--err-soft);
+  color: var(--err);
+}
+.doctor-detail {
+  color: var(--ink-2);
+  font: 10.5px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.settings-dialog .dialog-error {
+  margin: 6px 14px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--err-soft);
+  font-size: 11.5px;
+}
+.settings-footer {
+  flex: none;
+  padding: 10px 14px 13px;
+}
 
 @media (min-width: 900px) {
   .workspace {

@@ -33,3 +33,7 @@ export function ensureDir(dirPath) {
 export function getRegistryPath(dataDir) {
   return join(ensureDir(dataDir), "projects-registry.json");
 }
+
+export function getSettingsPath(dataDir) {
+  return join(ensureDir(dataDir), "settings.json");
+}

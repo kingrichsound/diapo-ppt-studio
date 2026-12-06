@@ -160,7 +160,7 @@ function newestSnapshots(history) {
     b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id, undefined, { numeric: true }));
 }
 
-function emptyProjectState(registry) {
+function emptyProjectState(registry, settings) {
   return {
     activeProjectDir: registry.activeProjectDir,
     activeWorkspaceFile: registry.activeWorkspaceFile,
@@ -171,6 +171,7 @@ function emptyProjectState(registry) {
     selectedSnapshotId: null,
     slides: [],
     recentCommits: [],
+    settings,
   };
 }
 
@@ -187,7 +188,7 @@ function entrypointResult(state, focusSlideNumber) {
   const text = "Opened Diapo PPT Studio. Load the full state with ui_get_project_state.";
   const initial = emptyProjectState({
     activeProjectDir: state.activeProjectDir, activeWorkspaceFile: state.activeWorkspaceFile, projects: [],
-  });
+  }, state.settings);
   const compact = makeResult(text, { ...initial, project: state.project });
   if (fits(compact)) return compact;
   const registryOnly = makeResult(text, initial);
@@ -244,11 +245,14 @@ export function createStudioServer({
   }
 
   async function getProjectState({ workspace_file, project_dir, snapshot_id }) {
-    const registry = await store.listProjects(dataDir);
+    const [registry, settings] = await Promise.all([
+      store.listProjects(dataDir),
+      store.readSettings(dataDir),
+    ]);
     const workspace = workspace_file ?? project_dir ?? registry.activeWorkspaceFile;
     if (!workspace) {
       if (snapshot_id) throw new Error("Select a project before requesting a snapshot.");
-      return emptyProjectState(registry);
+      return emptyProjectState(registry, settings);
     }
     const { project, annotations, history } = await store.loadProject(workspace);
     const snapshots = newestSnapshots(history);
@@ -286,6 +290,7 @@ export function createStudioServer({
       selectedSnapshotId: snapshot_id ?? null,
       slides,
       recentCommits,
+      settings,
     };
   }
 
@@ -565,7 +570,39 @@ export function createStudioServer({
 
   tool("ui_verify_slides", "Verify the current deck and refresh slide previews.", {
     project_dir: pathArg, ...verificationInputs,
-  }, (input) => verifyProjectDeck(input, input.project_dir));
+  }, async (input) => {
+    if (input.width === undefined) {
+      const { verifyWidth } = await store.readSettings(dataDir);
+      if (verifyWidth !== 1600) {
+        return verifyProjectDeck({ ...input, width: verifyWidth }, input.project_dir);
+      }
+    }
+    return verifyProjectDeck(input, input.project_dir);
+  });
+
+  tool("ui_get_settings", "Read persistent Diapo PPT Studio user settings.", {}, async () => ({
+    settings: await store.readSettings(dataDir),
+  }));
+
+  tool("ui_save_settings", "Save persistent Diapo PPT Studio user settings.", {
+    theme: z.enum(["auto", "light", "dark"]).optional(),
+    language: z.enum(["auto", "zh-CN", "en"]).optional(),
+    defaultAspect: aspectArg,
+    defaultProjectsDir: z.string().optional(),
+    retentionCount: z.number().int().min(1).max(50).optional(),
+    verifyWidth: z.number().int().min(640).max(3840).optional(),
+    project_dir: pathArg.optional(),
+  }, async ({ project_dir, ...patch }) => {
+    const settings = await store.saveSettings(dataDir, patch);
+    if (project_dir && patch.retentionCount !== undefined) {
+      await store.updateProject(dataDir, project_dir, { retentionCount: settings.retentionCount });
+    }
+    return { settings };
+  });
+
+  tool("ui_run_doctor", "Check the Python, browser, PowerPoint, and Git dependencies.", {
+    auto_setup: z.boolean().optional(),
+  }, ({ auto_setup }) => runner.runDoctor(dataDir, { autoSetup: auto_setup }));
 
   tool("ui_register_project", "Register an existing project folder and make it active.", {
     project_dir: pathArg, title: pathArg.optional(), template_path: pathArg.optional(),

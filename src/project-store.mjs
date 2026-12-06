@@ -4,7 +4,7 @@ import {
   copyFileSync, lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { ensureDir, getRegistryPath } from "./paths.mjs";
+import { ensureDir, getRegistryPath, getSettingsPath } from "./paths.mjs";
 
 const WORKSPACE_FILE = /\.pptstudio\.json$/i;
 const ANNOTATIONS = ".ppt-studio/annotations.json";
@@ -18,6 +18,18 @@ const GIT_IGNORE = [
 const SLIDE_IMAGE = /^slide-(\d+)\.png$/i;
 const SHA256 = /^[a-f0-9]{64}$/;
 const DEFAULT_RETENTION = 5;
+const SETTINGS_THEMES = new Set(["auto", "light", "dark"]);
+const SETTINGS_LANGUAGES = new Set(["auto", "zh-CN", "en"]);
+const SETTINGS_ASPECTS = new Set(["16:9", "4:3"]);
+const DEFAULT_SETTINGS = Object.freeze({
+  version: 1,
+  theme: "auto",
+  language: "auto",
+  defaultAspect: "16:9",
+  defaultProjectsDir: "",
+  retentionCount: DEFAULT_RETENTION,
+  verifyWidth: 1600,
+});
 const PATH_FIELDS = { deckPath: "deck", buildScript: "buildScript", previewDir: "previewDir" };
 const REVIEW_FIELDS = ["approvedSlides", "activeSnapshotId", "previewStale", "retentionCount"];
 const RELAY_FIELDS = ["stage", "handoffNote"];
@@ -197,7 +209,7 @@ function copyTemplate(projectDir, source) {
   };
 }
 
-function newProject(id, title, aspect, template) {
+function newProject(id, title, aspect, template, retentionCount = DEFAULT_RETENTION) {
   const timestamp = now();
   return {
     schemaVersion: 2, id, title, aspect, createdAt: timestamp, updatedAt: timestamp,
@@ -207,7 +219,7 @@ function newProject(id, title, aspect, template) {
       previewDir: `output/preview/${id}-pptx`, annotations: ANNOTATIONS, snapshotsDir: SNAPSHOTS,
     },
     template,
-    review: { approvedSlides: [], activeSnapshotId: null, previewStale: false, retentionCount: DEFAULT_RETENTION },
+    review: { approvedSlides: [], activeSnapshotId: null, previewStale: false, retentionCount },
     relay: { stage: "drafting", handoffNote: "" },
   };
 }
@@ -391,6 +403,78 @@ const STARTER_COVER = [
   "",
 ].join("\n");
 
+function normalizeSettings(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULT_SETTINGS };
+  const settings = { ...DEFAULT_SETTINGS };
+  if (typeof raw.theme === "string" && SETTINGS_THEMES.has(raw.theme)) settings.theme = raw.theme;
+  if (typeof raw.language === "string" && SETTINGS_LANGUAGES.has(raw.language)) settings.language = raw.language;
+  if (typeof raw.defaultAspect === "string" && SETTINGS_ASPECTS.has(raw.defaultAspect)) settings.defaultAspect = raw.defaultAspect;
+  if (typeof raw.defaultProjectsDir === "string") settings.defaultProjectsDir = raw.defaultProjectsDir.trim();
+  if (Number.isSafeInteger(raw.retentionCount) && raw.retentionCount >= 1 && raw.retentionCount <= 50) {
+    settings.retentionCount = raw.retentionCount;
+  }
+  if (Number.isSafeInteger(raw.verifyWidth) && raw.verifyWidth >= 640 && raw.verifyWidth <= 3840) {
+    settings.verifyWidth = raw.verifyWidth;
+  }
+  return settings;
+}
+
+export function readSettings(dataDir) {
+  let raw = null;
+  try {
+    raw = readJson(getSettingsPath(dataDir), null);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+  }
+  return normalizeSettings(raw);
+}
+
+export function saveSettings(dataDir, patch = {}) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+    throw new TypeError("Settings patch must be an object");
+  }
+  const next = readSettings(dataDir);
+  if (Object.hasOwn(patch, "theme") && patch.theme !== undefined) {
+    if (typeof patch.theme !== "string" || !SETTINGS_THEMES.has(patch.theme)) {
+      throw new RangeError("Invalid theme: " + patch.theme);
+    }
+    next.theme = patch.theme;
+  }
+  if (Object.hasOwn(patch, "language") && patch.language !== undefined) {
+    if (typeof patch.language !== "string" || !SETTINGS_LANGUAGES.has(patch.language)) {
+      throw new RangeError("Invalid language: " + patch.language);
+    }
+    next.language = patch.language;
+  }
+  if (Object.hasOwn(patch, "defaultAspect") && patch.defaultAspect !== undefined) {
+    if (typeof patch.defaultAspect !== "string" || !SETTINGS_ASPECTS.has(patch.defaultAspect)) {
+      throw new RangeError("Invalid defaultAspect: " + patch.defaultAspect);
+    }
+    next.defaultAspect = patch.defaultAspect;
+  }
+  if (Object.hasOwn(patch, "defaultProjectsDir") && patch.defaultProjectsDir !== undefined) {
+    if (typeof patch.defaultProjectsDir !== "string") {
+      throw new TypeError("defaultProjectsDir must be a string");
+    }
+    next.defaultProjectsDir = patch.defaultProjectsDir.trim();
+  }
+  if (Object.hasOwn(patch, "retentionCount") && patch.retentionCount !== undefined) {
+    if (!Number.isSafeInteger(patch.retentionCount) || patch.retentionCount < 1 || patch.retentionCount > 50) {
+      throw new RangeError("retentionCount must be an integer between 1 and 50");
+    }
+    next.retentionCount = patch.retentionCount;
+  }
+  if (Object.hasOwn(patch, "verifyWidth") && patch.verifyWidth !== undefined) {
+    if (!Number.isSafeInteger(patch.verifyWidth) || patch.verifyWidth < 640 || patch.verifyWidth > 3840) {
+      throw new RangeError("verifyWidth must be an integer between 640 and 3840");
+    }
+    next.verifyWidth = patch.verifyWidth;
+  }
+  next.version = 1;
+  writeJson(getSettingsPath(dataDir), next);
+  return next;
+}
+
 export function listProjects(dataDir) {
   const registry = readRegistry(dataDir);
   const projects = registry.projects.filter(({ workspaceFile }) =>
@@ -427,7 +511,7 @@ export function initProject(dataDir, { projectDir, title, templatePath, aspect =
     for (const folder of ["src/slides", "src/diagrams", "assets", "output/preview", "template/preview", SNAPSHOTS + "/blobs", SNAPSHOTS + "/decks"]) {
       ensureDir(join(projectDir, folder));
     }
-    const raw = newProject(id, title, aspect, source ? copyTemplate(projectDir, source) : null);
+    const raw = newProject(id, title, aspect, source ? copyTemplate(projectDir, source) : null, readSettings(dataDir).retentionCount);
     project = hydrateProject(workspaceFile, raw);
     writeIfMissing(join(projectDir, ANNOTATIONS), JSON.stringify({ version: 1, items: [] }, null, 2) + "\n");
     writeIfMissing(join(snapshotRoot(project), "history.json"), JSON.stringify(readHistory(project), null, 2) + "\n");

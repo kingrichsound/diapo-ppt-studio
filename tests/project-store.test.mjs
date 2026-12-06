@@ -12,8 +12,9 @@ import * as store from "../src/project-store.mjs";
 
 const {
   createSnapshot, deleteAnnotation, getProjectContext, getRecentGitLog, initProject, listPreviewSlides,
-  listProjects, loadProject, openWorkspace, readSlideImageDataUrl, registerProject, resolveAnnotations, restoreSnapshot,
-  setSlideApproval, toggleMilestone, updateProject, upsertAnnotation,
+  listProjects, loadProject, openWorkspace, readSettings, readSlideImageDataUrl, registerProject,
+  resolveAnnotations, restoreSnapshot, saveSettings, setSlideApproval, toggleMilestone, updateProject,
+  upsertAnnotation,
 } = store;
 
 const gitAvailable = spawnSync("git", ["--version"], { windowsHide: true }).status === 0;
@@ -613,4 +614,94 @@ test("initializes, snapshots and restores when Git is missing from PATH", (t) =>
     windowsHide: true,
   });
   assert.equal(result.status, 0, String(result.error ?? result.stderr));
+});
+
+test("persists settings atomically, normalizes malformed files, and applies retentionCount to new projects", (t) => {
+  const { dataDir, projectDir, root } = fixture(t);
+  const defaults = {
+    version: 1,
+    theme: "auto",
+    language: "auto",
+    defaultAspect: "16:9",
+    defaultProjectsDir: "",
+    retentionCount: 5,
+    verifyWidth: 1600,
+  };
+  assert.deepEqual(readSettings(dataDir), defaults);
+
+  const saved = saveSettings(dataDir, {
+    theme: "dark",
+    language: "en",
+    defaultAspect: "4:3",
+    defaultProjectsDir: "  " + join(root, "Projects") + "  ",
+    retentionCount: 10,
+    verifyWidth: 2400,
+  });
+  const expected = {
+    version: 1,
+    theme: "dark",
+    language: "en",
+    defaultAspect: "4:3",
+    defaultProjectsDir: join(root, "Projects"),
+    retentionCount: 10,
+    verifyWidth: 2400,
+  };
+  assert.deepEqual(saved, expected);
+  assert.deepEqual(readSettings(dataDir), expected);
+  assert.deepEqual(JSON.parse(text(join(dataDir, "settings.json"))), expected);
+  assert.deepEqual(readdirSync(dataDir).filter((name) => name.endsWith(".tmp")), []);
+
+  // Partial update preserves untouched fields and allows clearing defaultProjectsDir.
+  const partial = saveSettings(dataDir, { theme: "light", defaultProjectsDir: "   " });
+  assert.deepEqual(partial, { ...expected, theme: "light", defaultProjectsDir: "" });
+  assert.deepEqual(readSettings(dataDir), partial);
+
+  // Newly created projects inherit retentionCount from saved settings.
+  const { project } = initProject(dataDir, { projectDir });
+  assert.equal(project.review.retentionCount, 10);
+  assert.equal(loadProject(projectDir).history.retentionCount, 10);
+
+  // Validation rejects out-of-range or mistyped patches without clobbering saved settings.
+  for (const invalidPatch of [
+    null,
+    [],
+    { theme: "sepia" },
+    { language: "fr" },
+    { defaultAspect: "16:10" },
+    { defaultProjectsDir: 123 },
+    { retentionCount: 0 },
+    { retentionCount: 51 },
+    { retentionCount: 3.5 },
+    { verifyWidth: 639 },
+    { verifyWidth: 3841 },
+    { verifyWidth: 1600.5 },
+  ]) {
+    assert.throws(() => saveSettings(dataDir, invalidPatch));
+  }
+  assert.deepEqual(readSettings(dataDir), partial);
+
+  // Malformed or corrupt settings.json falls back safely per field.
+  const settingsPath = join(dataDir, "settings.json");
+  put(settingsPath, "{not valid json");
+  assert.deepEqual(readSettings(dataDir), defaults);
+  put(settingsPath, "[]");
+  assert.deepEqual(readSettings(dataDir), defaults);
+  put(settingsPath, JSON.stringify({
+    version: 99,
+    theme: "dark",
+    language: "ja",
+    defaultAspect: "4:3",
+    defaultProjectsDir: "  D:/decks  ",
+    retentionCount: 999,
+    verifyWidth: 1280,
+  }));
+  assert.deepEqual(readSettings(dataDir), {
+    version: 1,
+    theme: "dark",
+    language: "auto",
+    defaultAspect: "4:3",
+    defaultProjectsDir: "D:/decks",
+    retentionCount: 5,
+    verifyWidth: 1280,
+  });
 });

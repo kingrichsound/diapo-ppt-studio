@@ -9,8 +9,7 @@
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="icon-presentation" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></symbol>
-    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
-    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
     <symbol id="icon-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
@@ -31,16 +30,16 @@
         <span id="status-chip" class="status-chip" data-status="loading" role="status"><span id="status-label">连接中</span></span>
       </div>
       <div class="topbar-actions">
-        <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="切换明暗主题" title="切换明暗主题">
-          <svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg>
+        <button id="settings-trigger" class="icon-button settings-trigger" type="button" aria-haspopup="dialog" aria-label="设置" title="设置" data-i18n-aria-label="topbar.settings" data-i18n-title="topbar.settings">
+          <svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg>
         </button>
-        <button id="workspace-dialog-trigger" class="soft" type="button" aria-haspopup="dialog" disabled><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>打开 / 新建</button>
+        <button id="workspace-dialog-trigger" class="soft" type="button" aria-haspopup="dialog" disabled><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg><span data-i18n="topbar.openOrNew">打开 / 新建</span></button>
       </div>
     </header>
-    <section class="card project-card" aria-label="工程与版本">
+    <section class="card project-card" aria-label="工程与版本" data-i18n-aria-label="project.cardAria">
       <div class="project-selects">
-        <select id="project" aria-label="工程" disabled><option>正在连接…</option></select>
-        <select id="snapshot" aria-label="版本" hidden></select>
+        <select id="project" aria-label="工程" data-i18n-aria-label="project.selectAria" disabled><option>正在连接…</option></select>
+        <select id="snapshot" aria-label="版本" data-i18n-aria-label="project.versionAria" hidden></select>
       </div>
       <p id="project-meta" class="project-meta" hidden>
         <span id="project-template" hidden></span>
@@ -48,29 +47,29 @@
       </p>
       <div id="version-toolbar" class="version-toolbar" hidden>
         <div class="toolbar-actions">
-          <button id="capture" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg>快照</button>
-          <button id="milestone" class="soft" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg>里程碑</button>
-          <button id="restore" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restore"/></svg>恢复</button>
+          <button id="capture" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg><span data-i18n="toolbar.snapshot">快照</span></button>
+          <button id="milestone" class="soft" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-star"/></svg><span data-i18n="toolbar.milestone">里程碑</span></button>
+          <button id="restore" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-restore"/></svg><span data-i18n="toolbar.restore">恢复</span></button>
         </div>
         <div class="toolbar-actions">
-          <button id="verify-page" class="soft" type="button">刷新本页</button>
-          <button id="verify-all" class="primary" type="button">全量验片</button>
+          <button id="verify-page" class="soft" type="button" data-i18n="toolbar.refreshSlide">刷新本页</button>
+          <button id="verify-all" class="primary" type="button" data-i18n="toolbar.verifyAll">全量验片</button>
         </div>
       </div>
     </section>
 
     <section id="notice" class="notice" hidden>
       <span id="message" role="status" aria-live="polite"></span>
-      <button id="retry" class="soft" type="button" hidden>重试</button>
-      <button id="dismiss" class="icon-button" type="button" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+      <button id="retry" class="soft" type="button" hidden data-i18n="common.retry">重试</button>
+      <button id="dismiss" class="icon-button" type="button" aria-label="关闭提示" data-i18n-aria-label="notice.dismiss"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
     </section>
     <main id="empty" class="empty-state">
       <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-presentation"/></svg></span>
       <h2 id="empty-title">正在连接审片台</h2>
       <p id="empty-detail">正在读取工程和审片记录。</p>
       <div id="empty-actions" class="empty-actions" hidden>
-        <button id="empty-open" class="primary" type="button" aria-haspopup="dialog" disabled>打开工程</button>
-        <button id="empty-create" class="soft" type="button" aria-haspopup="dialog" disabled>新建工程</button>
+        <button id="empty-open" class="primary" type="button" aria-haspopup="dialog" disabled data-i18n="workspace.open">打开工程</button>
+        <button id="empty-create" class="soft" type="button" aria-haspopup="dialog" disabled data-i18n="workspace.create">新建工程</button>
       </div>
     </main>
 
@@ -79,7 +78,7 @@
         <section class="stage-panel" aria-labelledby="stage-title">
           <header class="panel-header">
             <div class="section-title">
-              <h2 id="stage-title">审片画布</h2>
+              <h2 id="stage-title" data-i18n="stage.title">审片画布</h2>
               <span id="page-position" class="badge badge-meta"></span>
             </div>
             <label class="approval">
@@ -91,22 +90,22 @@
             </label>
           </header>
           <div class="stage-controls">
-            <div id="modes" class="segmented" role="group" aria-label="画布交互模式">
-              <button type="button" data-mode="browse" aria-pressed="true">形状热区</button>
-              <button type="button" data-mode="pin" aria-pressed="false">插图钉</button>
-              <button type="button" data-mode="box" aria-pressed="false">框选区域</button>
+            <div id="modes" class="segmented" role="group" aria-label="画布交互模式" data-i18n-aria-label="stage.modesAria">
+              <button type="button" data-mode="browse" aria-pressed="true" data-i18n="stage.modeBrowse">形状热区</button>
+              <button type="button" data-mode="pin" aria-pressed="false" data-i18n="stage.modePin">插图钉</button>
+              <button type="button" data-mode="box" aria-pressed="false" data-i18n="stage.modeBox">框选区域</button>
             </div>
-            <button id="compare-toggle" class="soft" type="button" aria-expanded="false" aria-controls="compare-controls">对比版本</button>
+            <button id="compare-toggle" class="soft" type="button" aria-expanded="false" aria-controls="compare-controls" data-i18n="stage.compare">对比版本</button>
           </div>
           <div id="compare-controls" class="compare-controls" hidden>
-            <label for="before-version">修改前</label>
+            <label for="before-version" data-i18n="stage.before">修改前</label>
             <select id="before-version"></select>
             <span id="after-version" class="muted"></span>
           </div>
           <p id="snapshot-detail" class="snapshot-detail" hidden></p>
           <div id="preview-stale" class="preview-stale" hidden>
-            <p role="status">已恢复历史快照，预览尚未同步。请先全量验片，再添加批注或拍快照。</p>
-            <button id="verify-stale" class="primary" type="button" aria-label="立即全量验片">立即验片</button>
+            <p role="status" data-i18n="stage.previewStaleText">已恢复历史快照，预览尚未同步。请先全量验片，再添加批注或拍快照。</p>
+            <button id="verify-stale" class="primary" type="button" aria-label="立即全量验片" data-i18n="stage.verifyNow" data-i18n-aria-label="stage.verifyNowAria">立即验片</button>
           </div>
           <div id="canvas-bay" class="canvas-bay">
             <div id="canvas-placeholder" class="canvas-placeholder" role="status"></div>
@@ -123,32 +122,32 @@
             <form id="annotation-form" class="annotation-form" hidden>
               <header class="editor-header">
                 <h3 id="editor-title">添加批注</h3>
-                <button id="editor-close" class="icon-button" type="button" aria-label="关闭批注编辑器"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+                <button id="editor-close" class="icon-button" type="button" aria-label="关闭批注编辑器" data-i18n-aria-label="editor.closeAria"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
               </header>
               <p id="editor-location" class="editor-location"></p>
               <ul id="editor-hits" class="editor-hits" hidden></ul>
-              <label for="comment">修改意见</label>
-              <textarea id="comment" rows="3" placeholder="描述需要调整的内容…" required></textarea>
-              <footer class="editor-actions"><button id="editor-save" class="primary" type="submit">保存批注</button></footer>
+              <label for="comment" data-i18n="editor.commentLabel">修改意见</label>
+              <textarea id="comment" rows="3" placeholder="描述需要调整的内容…" data-i18n-placeholder="editor.commentPlaceholder" required></textarea>
+              <footer class="editor-actions"><button id="editor-save" class="primary" type="submit" data-i18n="editor.save">保存批注</button></footer>
             </form>
           </div>
           <div id="wipe-controls" class="wipe-controls" hidden>
-            <button id="show-before" class="soft" type="button" title="只显示修改前版本">修改前</button>
-            <input id="wipe" type="range" min="0" max="100" value="50" aria-label="修改前版本的显示比例" />
-            <button id="show-after" class="soft" type="button" title="只显示修改后版本">修改后</button>
+            <button id="show-before" class="soft" type="button" title="只显示修改前版本" data-i18n="stage.before" data-i18n-title="stage.showBeforeTitle">修改前</button>
+            <input id="wipe" type="range" min="0" max="100" value="50" aria-label="修改前版本的显示比例" data-i18n-aria-label="stage.wipeAria" />
+            <button id="show-after" class="soft" type="button" title="只显示修改后版本" data-i18n="stage.after" data-i18n-title="stage.showAfterTitle">修改后</button>
           </div>
           <footer id="stage-footer" class="stage-footer">
             <span id="stage-hint"></span>
-            <button id="retry-shapes" class="soft" type="button" hidden>重试加载形状</button>
+            <button id="retry-shapes" class="soft" type="button" hidden data-i18n="stage.retryShapes">重试加载形状</button>
           </footer>
         </section>
 
         <nav class="film-panel" aria-labelledby="film-title">
           <header class="panel-header film-header">
-            <div class="section-title"><h2 id="film-title">幻灯片</h2><span id="slide-count" class="badge badge-meta"></span></div>
+            <div class="section-title"><h2 id="film-title" data-i18n="film.title">幻灯片</h2><span id="slide-count" class="badge badge-meta"></span></div>
             <div class="page-nav">
-              <button id="prev-slide" class="icon-button" type="button" aria-label="上一页"><svg class="icon" aria-hidden="true"><use href="#icon-prev"/></svg></button>
-              <button id="next-slide" class="icon-button" type="button" aria-label="下一页"><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
+              <button id="prev-slide" class="icon-button" type="button" aria-label="上一页" data-i18n-aria-label="film.prev"><svg class="icon" aria-hidden="true"><use href="#icon-prev"/></svg></button>
+              <button id="next-slide" class="icon-button" type="button" aria-label="下一页" data-i18n-aria-label="film.next"><svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg></button>
             </div>
           </header>
           <div id="filmstrip" class="filmstrip"></div>
@@ -157,23 +156,23 @@
 
       <section class="card queue-panel" aria-labelledby="queue-title">
         <header class="panel-header">
-          <div class="section-title"><h2 id="queue-title">批注队列</h2><span id="open-count" class="badge badge-warn"></span></div>
+          <div class="section-title"><h2 id="queue-title" data-i18n="queue.title">批注队列</h2><span id="open-count" class="badge badge-warn"></span></div>
           <div class="queue-filters">
-            <div class="segmented" role="group" aria-label="批注页范围">
-              <button type="button" data-scope="page" aria-pressed="true">当前页</button>
-              <button type="button" data-scope="all" aria-pressed="false">全部页</button>
+            <div class="segmented" role="group" aria-label="批注页范围" data-i18n-aria-label="queue.scopeAria">
+              <button type="button" data-scope="page" aria-pressed="true" data-i18n="queue.scopePage">当前页</button>
+              <button type="button" data-scope="all" aria-pressed="false" data-i18n="queue.scopeAll">全部页</button>
             </div>
-            <select id="annotation-filter" aria-label="批注状态">
-              <option value="open">待处理</option>
-              <option value="resolved">已解决</option>
-              <option value="all">全部状态</option>
+            <select id="annotation-filter" aria-label="批注状态" data-i18n-aria-label="queue.filterAria">
+              <option value="open" data-i18n="queue.statusOpen">待处理</option>
+              <option value="resolved" data-i18n="queue.statusResolved">已解决</option>
+              <option value="all" data-i18n="queue.statusAll">全部状态</option>
             </select>
           </div>
         </header>
         <div id="annotation-list" class="annotation-list"></div>
         <footer id="relay" class="relay">
           <button id="send" class="primary" type="button" hidden>发给 Agent 修改</button>
-          <button id="context" class="soft" type="button" hidden>挂到下条消息</button>
+          <button id="context" class="soft" type="button" hidden data-i18n="relay.context">挂到下条消息</button>
           <p id="relay-hint" class="muted" hidden></p>
         </footer>
       </section>
@@ -184,11 +183,11 @@
     <form id="dialog-form">
       <header class="editor-header">
         <h2 id="dialog-title"></h2>
-        <div id="workspace-tabs" class="segmented workspace-tabs" role="tablist" aria-label="工程操作" hidden>
-          <button id="workspace-open-tab" type="button" role="tab" aria-controls="workspace-open-panel" aria-selected="true">打开工程</button>
-          <button id="workspace-create-tab" type="button" role="tab" aria-controls="workspace-create-panel" aria-selected="false" tabindex="-1">新建工程</button>
+        <div id="workspace-tabs" class="segmented workspace-tabs" role="tablist" aria-label="工程操作" data-i18n-aria-label="workspace.tabsAria" hidden>
+          <button id="workspace-open-tab" type="button" role="tab" aria-controls="workspace-open-panel" aria-selected="true" data-i18n="workspace.open">打开工程</button>
+          <button id="workspace-create-tab" type="button" role="tab" aria-controls="workspace-create-panel" aria-selected="false" tabindex="-1" data-i18n="workspace.create">新建工程</button>
         </div>
-        <button id="dialog-close" class="icon-button" type="button" aria-label="关闭弹窗"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+        <button id="dialog-close" class="icon-button" type="button" aria-label="关闭弹窗" data-i18n-aria-label="dialog.closeAria"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
       </header>
       <p id="dialog-description" class="dialog-description muted" hidden></p>
       <div id="dialog-fields" class="dialog-fields"></div>
@@ -196,36 +195,36 @@
         <div id="workspace-open-panel" role="tabpanel" aria-labelledby="workspace-open-tab">
           <fieldset class="dialog-fields">
             <div class="dialog-path-field">
-              <label for="workspace-file">工作区文件（<code>*.pptstudio.json</code>）</label>
+              <label for="workspace-file"><span data-i18n="workspace.fileLabelPrefix">工作区文件（</span><code>*.pptstudio.json</code><span data-i18n="workspace.fileLabelSuffix">）</span></label>
               <div class="dialog-path-row">
-                <input id="workspace-file" name="workspace_file" type="text" placeholder="选择或输入文件路径" autocomplete="off" spellcheck="false" required />
-                <button class="soft" type="button" data-picker="workspace"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>选择文件</button>
+                <input id="workspace-file" name="workspace_file" type="text" placeholder="选择或输入文件路径" data-i18n-placeholder="workspace.filePlaceholder" autocomplete="off" spellcheck="false" required />
+                <button class="soft" type="button" data-picker="workspace"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg><span data-i18n="workspace.pickFile">选择文件</span></button>
               </div>
             </div>
           </fieldset>
         </div>
         <div id="workspace-create-panel" role="tabpanel" aria-labelledby="workspace-create-tab" hidden>
           <fieldset class="dialog-fields" disabled>
-            <label for="project-title">工程标题
-              <input id="project-title" name="title" type="text" placeholder="毕业设计答辩汇报" autocomplete="off" required />
+            <label for="project-title"><span data-i18n="workspace.titleLabel">工程标题</span>
+              <input id="project-title" name="title" type="text" placeholder="毕业设计答辩汇报" data-i18n-placeholder="workspace.titlePlaceholder" autocomplete="off" required />
             </label>
             <div class="dialog-path-field">
-              <label for="project-dir">存放目录</label>
+              <label for="project-dir" data-i18n="workspace.dirLabel">存放目录</label>
               <div class="dialog-path-row">
-                <input id="project-dir" name="project_dir" type="text" placeholder="选择或输入目录路径" autocomplete="off" spellcheck="false" required />
-                <button class="soft" type="button" data-picker="folder"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg>浏览</button>
+                <input id="project-dir" name="project_dir" type="text" placeholder="选择或输入目录路径" data-i18n-placeholder="workspace.dirPlaceholder" autocomplete="off" spellcheck="false" required />
+                <button class="soft" type="button" data-picker="folder"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg><span data-i18n="common.browse">浏览</span></button>
               </div>
             </div>
             <div class="dialog-path-field">
-              <label for="template-path">绑定模板（可选）</label>
+              <label for="template-path" data-i18n="workspace.templateLabel">绑定模板（可选）</label>
               <div class="dialog-path-row">
                 <input id="template-path" name="template_path" type="text" placeholder=".pptx / .potx" autocomplete="off" spellcheck="false" aria-describedby="template-hint" />
-                <button class="soft" type="button" data-picker="template"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg>选模板</button>
+                <button class="soft" type="button" data-picker="template"><svg class="icon" aria-hidden="true"><use href="#icon-file"/></svg><span data-i18n="workspace.pickTemplate">选模板</span></button>
               </div>
-              <p id="template-hint" class="dialog-field-hint">模板副本会自动保存到工程的 <code>template/</code> 目录。</p>
+              <p id="template-hint" class="dialog-field-hint"><span data-i18n="workspace.templateHintPrefix">模板副本会自动保存到工程的 </span><code>template/</code><span data-i18n="workspace.templateHintSuffix"> 目录。</span></p>
             </div>
             <fieldset class="aspect-field">
-              <legend>画幅</legend>
+              <legend data-i18n="workspace.aspectLabel">画幅</legend>
               <div class="segmented aspect-options">
                 <label><input type="radio" name="aspect" value="16:9" checked /><span>16:9</span></label>
                 <label><input type="radio" name="aspect" value="4:3" /><span>4:3</span></label>
@@ -237,10 +236,101 @@
       <p id="dialog-path-status" class="dialog-path-status" role="status" hidden></p>
       <p id="dialog-error" class="dialog-error" role="alert" hidden></p>
       <footer class="editor-actions">
-        <button id="dialog-cancel" class="soft" type="button">取消</button>
-        <button id="dialog-submit" class="primary" type="submit">确认</button>
+        <button id="dialog-cancel" class="soft" type="button" data-i18n="common.cancel">取消</button>
+        <button id="dialog-submit" class="primary" type="submit" data-i18n="common.confirm">确认</button>
       </footer>
     </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-shell">
+      <header class="editor-header settings-header">
+        <div class="section-title">
+          <h2 id="settings-title" data-i18n="settings.title">设置</h2>
+          <span id="settings-save-status" class="badge settings-save-status" role="status" aria-live="polite" hidden></span>
+        </div>
+        <button id="settings-close" class="icon-button" type="button" aria-label="关闭设置" data-i18n-aria-label="settings.closeAria"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+      </header>
+
+      <div class="settings-body">
+        <section class="settings-section" aria-labelledby="settings-appearance-heading">
+          <h3 id="settings-appearance-heading" class="settings-section-title" data-i18n="settings.appearanceHeading">外观与语言</h3>
+          <div class="settings-group">
+            <span class="settings-label" id="settings-theme-label" data-i18n="settings.themeLabel">主题</span>
+            <div class="segmented settings-segmented" role="group" aria-labelledby="settings-theme-label">
+              <button type="button" data-setting-theme="auto" aria-pressed="true" data-i18n="settings.themeAuto">跟随宿主</button>
+              <button type="button" data-setting-theme="light" aria-pressed="false" data-i18n="settings.themeLight">浅色</button>
+              <button type="button" data-setting-theme="dark" aria-pressed="false" data-i18n="settings.themeDark">深色</button>
+            </div>
+          </div>
+          <div class="settings-group">
+            <span class="settings-label" id="settings-language-label" data-i18n="settings.languageLabel">语言</span>
+            <div class="segmented settings-segmented" role="group" aria-labelledby="settings-language-label">
+              <button type="button" data-setting-language="auto" aria-pressed="true" data-i18n="settings.languageAuto">跟随浏览器</button>
+              <button type="button" data-setting-language="zh-CN" aria-pressed="false">简体中文</button>
+              <button type="button" data-setting-language="en" aria-pressed="false">English</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="settings-project-heading">
+          <h3 id="settings-project-heading" class="settings-section-title" data-i18n="settings.projectHeading">默认工程偏好</h3>
+          <div class="settings-group">
+            <label class="settings-label" for="settings-projects-dir" data-i18n="settings.defaultDirLabel">默认工程目录</label>
+            <div class="dialog-path-row">
+              <input id="settings-projects-dir" type="text" placeholder="留空则使用当前活动目录" data-i18n-placeholder="settings.defaultDirPlaceholder" autocomplete="off" spellcheck="false" />
+              <button id="settings-browse-dir" class="soft" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-folder"/></svg><span data-i18n="common.browse">浏览</span></button>
+              <button id="settings-clear-dir" class="icon-button" type="button" aria-label="清除默认目录" title="清除默认目录" data-i18n-aria-label="settings.clearDir" data-i18n-title="settings.clearDir" hidden><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+            </div>
+            <p id="settings-dir-status" class="dialog-field-hint" role="status" hidden></p>
+          </div>
+          <div class="settings-group">
+            <span class="settings-label" id="settings-aspect-label" data-i18n="settings.defaultAspectLabel">默认画幅</span>
+            <div class="segmented settings-segmented" role="group" aria-labelledby="settings-aspect-label">
+              <button type="button" data-setting-aspect="16:9" aria-pressed="true">16:9</button>
+              <button type="button" data-setting-aspect="4:3" aria-pressed="false">4:3</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="settings-snapshot-heading">
+          <h3 id="settings-snapshot-heading" class="settings-section-title" data-i18n="settings.snapshotHeading">快照与验片</h3>
+          <div class="settings-group">
+            <span class="settings-label" id="settings-retention-label" data-i18n="settings.retentionLabel">自动备份保留数</span>
+            <div class="segmented settings-segmented" role="group" aria-labelledby="settings-retention-label">
+              <button type="button" data-setting-retention="3" aria-pressed="false">3</button>
+              <button type="button" data-setting-retention="5" aria-pressed="true">5</button>
+              <button type="button" data-setting-retention="10" aria-pressed="false">10</button>
+            </div>
+            <p class="dialog-field-hint" data-i18n="settings.retentionHint">已标记为里程碑的快照不会被自动清理。</p>
+          </div>
+          <div class="settings-group">
+            <span class="settings-label" id="settings-width-label" data-i18n="settings.verifyWidthLabel">验片预览分辨率</span>
+            <div class="segmented settings-segmented" role="group" aria-labelledby="settings-width-label">
+              <button type="button" data-setting-verify-width="1280" aria-pressed="false">1280px</button>
+              <button type="button" data-setting-verify-width="1600" aria-pressed="true">1600px</button>
+              <button type="button" data-setting-verify-width="2400" aria-pressed="false">2400px</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-section" aria-labelledby="settings-doctor-heading">
+          <div class="settings-doctor-header">
+            <h3 id="settings-doctor-heading" class="settings-section-title" data-i18n="settings.doctorHeading">环境自检</h3>
+            <div class="settings-doctor-actions">
+              <button id="doctor-setup" class="soft" type="button" hidden data-i18n="settings.doctorSetup">初始化 Python</button>
+              <button id="doctor-run" class="soft" type="button" data-i18n="settings.doctorRun">检查环境</button>
+            </div>
+          </div>
+          <div id="doctor-results" class="doctor-results" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <p id="settings-error" class="dialog-error" role="alert" hidden></p>
+      <footer class="editor-actions settings-footer">
+        <button id="settings-done" class="primary" type="button" data-i18n="settings.done">完成</button>
+      </footer>
+    </div>
   </dialog>
   <!--__APP_SCRIPT__-->
 </body>

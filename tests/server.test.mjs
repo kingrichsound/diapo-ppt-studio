@@ -49,8 +49,24 @@ async function fixture(t, projectDir = resolve("example project")) {
     { slideNumber: 1, sha256: "same", filename: "slide-01.png", exists: true },
   ];
   const recentCommits = [{ hash: "abc", date: "2026-01-01", message: "Initial project" }];
+  const settings = {
+    version: 1, theme: "auto", language: "auto", defaultAspect: "16:9",
+    defaultProjectsDir: "", retentionCount: 5, verifyWidth: 1600,
+  };
   const calls = [];
   const store = {
+    readSettings(dir) {
+      assert.equal(dir, dataDir);
+      return { ...settings };
+    },
+    saveSettings(dir, patch) {
+      assert.equal(dir, dataDir);
+      calls.push(["saveSettings", patch]);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value !== undefined) settings[key] = key === "defaultProjectsDir" ? value.trim() : value;
+      }
+      return { ...settings };
+    },
     listProjects(dir) {
       assert.equal(dir, dataDir);
       return registry;
@@ -184,7 +200,7 @@ async function fixture(t, projectDir = resolve("example project")) {
     },
   };
   const server = createStudioServer({ dataDir, store, runner });
-  return { ...await connect(t, server), project, registry, annotations, preview, calls, snapshots, runner };
+  return { ...await connect(t, server), project, registry, annotations, preview, calls, snapshots, runner, settings };
 }
 
 async function connect(t, server) {
@@ -214,9 +230,10 @@ test("registers all tools with the Studio entrypoint and App visibility metadata
     "ppt_render_graphic", "ppt_run_build", "ppt_snapshot_create", "ppt_snapshot_restore", "ppt_verify_deck",
   ]);
   assert.deepEqual(tools.filter(({ name }) => name.startsWith("ui_")).map(({ name }) => name).sort(), [
-    "ui_create_project", "ui_create_snapshot", "ui_delete_annotation", "ui_get_project_state", "ui_get_slide_image",
-    "ui_get_slide_shapes", "ui_list_projects", "ui_open_workspace", "ui_pick_path", "ui_register_project", "ui_restore_snapshot",
-    "ui_save_annotation", "ui_set_slide_approval", "ui_toggle_milestone", "ui_verify_slides",
+    "ui_create_project", "ui_create_snapshot", "ui_delete_annotation", "ui_get_project_state", "ui_get_settings",
+    "ui_get_slide_image", "ui_get_slide_shapes", "ui_list_projects", "ui_open_workspace", "ui_pick_path",
+    "ui_register_project", "ui_restore_snapshot", "ui_run_doctor", "ui_save_annotation", "ui_save_settings",
+    "ui_set_slide_approval", "ui_toggle_milestone", "ui_verify_slides",
   ]);
   for (const tool of tools) {
     if (tool.name.startsWith("ui_")) assert.deepEqual(tool._meta, { ui: { visibility: ["app"] } });
@@ -259,7 +276,7 @@ test("lists the HTML resource and re-reads the file and environment override on 
 });
 
 test("returns live, snapshot, and empty state, with metadata-only entrypoint results", async (t) => {
-  const { call, structured, registry, calls, annotations } = await fixture(t);
+  const { call, structured, registry, calls, annotations, settings } = await fixture(t);
   assert.deepEqual(await structured("ui_list_projects"), registry);
   const live = await structured("ui_get_project_state");
   assert.equal(live.selectedSnapshotId, null);
@@ -270,6 +287,7 @@ test("returns live, snapshot, and empty state, with metadata-only entrypoint res
   ]);
   assert.equal(live.annotations.length, 2);
   assert.equal(live.recentCommits[0].hash, "abc");
+  assert.deepEqual(live.settings, settings);
   const historical = await structured("ui_get_project_state", { project_dir: projectDir, snapshot_id: "snap-0001" });
   assert.equal(historical.selectedSnapshotId, "snap-0001");
   assert.deepEqual(historical.slides, [{ ...live.slides[0], sha256: "old", changedFromPrev: true }]);
@@ -296,7 +314,7 @@ test("returns live, snapshot, and empty state, with metadata-only entrypoint res
   const empty = await structured("ui_get_project_state");
   assert.deepEqual(empty, {
     activeProjectDir: null, activeWorkspaceFile: null, projects: [], project: null, annotations: [], snapshots: [],
-    selectedSnapshotId: null, slides: [], recentCommits: [],
+    selectedSnapshotId: null, slides: [], recentCommits: [], settings,
   });
   assert.deepEqual((await call("ppt_open_studio")).structuredContent, empty);
 });
@@ -571,6 +589,98 @@ test("forwards native picker arguments and returns selected paths or cancellatio
   });
   assert.deepEqual(calls.at(-1), ["pick", dataDir, { mode: "workspace", initialDir: undefined, title: "Open a workspace" }]);
   assert.deepEqual(await structured("ui_pick_path", { mode: "pptx" }), { canceled: true, path: null });
+});
+
+test("reads and saves settings, syncs project retentionCount, runs UI doctor, and applies default verifyWidth", async (t) => {
+  const { structured, calls, project, settings } = await fixture(t);
+  assert.deepEqual(await structured("ui_get_settings"), { settings });
+
+  // Saving non-retention fields does not touch project even if project_dir is supplied.
+  const themed = await structured("ui_save_settings", {
+    theme: "dark",
+    language: "en",
+    defaultAspect: "4:3",
+    defaultProjectsDir: "  D:/slides  ",
+    verifyWidth: 2400,
+    project_dir: projectDir,
+  });
+  assert.deepEqual(themed, {
+    settings: {
+      version: 1, theme: "dark", language: "en", defaultAspect: "4:3",
+      defaultProjectsDir: "D:/slides", retentionCount: 5, verifyWidth: 2400,
+    },
+  });
+  assert.equal(calls.some(([kind]) => kind === "update"), false);
+
+  // Saving retentionCount with project_dir updates the active project's retentionCount.
+  const retained = await structured("ui_save_settings", {
+    retentionCount: 10,
+    project_dir: projectDir,
+  });
+  assert.equal(retained.settings.retentionCount, 10);
+  assert.equal(project.retentionCount, 10);
+  assert.deepEqual(calls.at(-1), ["update", { retentionCount: 10 }]);
+
+  // Saving retentionCount without project_dir only updates global settings.
+  const marker = calls.length;
+  const globalOnly = await structured("ui_save_settings", { retentionCount: 3 });
+  assert.equal(globalOnly.settings.retentionCount, 3);
+  assert.equal(calls.slice(marker).some(([kind]) => kind === "update"), false);
+
+  // ui_run_doctor delegates to runner.runDoctor.
+  assert.deepEqual(await structured("ui_run_doctor", {}), { ok: true, checks: [] });
+  assert.deepEqual(calls.at(-1), ["doctor", dataDir, { autoSetup: undefined }]);
+  assert.deepEqual(await structured("ui_run_doctor", { auto_setup: true }), { ok: true, checks: [] });
+  assert.deepEqual(calls.at(-1), ["doctor", dataDir, { autoSetup: true }]);
+
+  // ui_verify_slides defaults width to settings.verifyWidth when omitted and != 1600.
+  await structured("ui_verify_slides", { project_dir: projectDir });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "2400",
+  ], { cwd: projectDir, returnFailure: true }]);
+
+  // Explicit width overrides settings.verifyWidth.
+  await structured("ui_verify_slides", { project_dir: projectDir, width: 1280 });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"), "--width", "1280",
+  ], { cwd: projectDir, returnFailure: true }]);
+
+  // When verifyWidth is reset to 1600, --width is omitted (engine default is 1600).
+  await structured("ui_save_settings", { verifyWidth: 1600 });
+  await structured("ui_verify_slides", { project_dir: projectDir });
+  assert.deepEqual(calls.at(-1), ["verify-deck.py", dataDir, [
+    resolve(projectDir, "output/example.pptx"), "--out", resolve(projectDir, "output/preview"),
+  ], { cwd: projectDir, returnFailure: true }]);
+});
+
+test("persists settings via MCP tools across workspace creation and project retention updates", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ppt-studio-settings-mcp-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const testDataDir = join(root, "data");
+  const dir = join(root, "Demo");
+  const { structured } = await connect(t, createStudioServer({ dataDir: testDataDir }));
+
+  const initial = await structured("ui_get_settings");
+  assert.equal(initial.settings.retentionCount, 5);
+  assert.equal(initial.settings.verifyWidth, 1600);
+
+  await structured("ui_save_settings", {
+    theme: "light",
+    language: "zh-CN",
+    defaultAspect: "4:3",
+    defaultProjectsDir: root,
+    retentionCount: 3,
+    verifyWidth: 1280,
+  });
+
+  const created = await structured("ui_create_project", { project_dir: dir, title: "Settings Demo", aspect: "4:3" });
+  assert.equal(created.project.review.retentionCount, 3);
+  assert.equal(created.settings.retentionCount, 3);
+  assert.equal(created.settings.theme, "light");
+
+  const updated = await structured("ui_save_settings", { retentionCount: 10, project_dir: dir });
+  assert.equal(updated.settings.retentionCount, 10);
+  assert.equal(loadProject(dir).project.review.retentionCount, 10);
 });
 
 test("a restore queued during verification leaves the project stale after publication", async (t) => {
@@ -1028,6 +1138,19 @@ test("rejects malformed tool input before calling the backend", async (t) => {
     ["ui_restore_snapshot", { project_dir: projectDir, snapshot_id: "" }],
     ["ui_verify_slides", { project_dir: projectDir, width: 4097 }],
     ["ui_register_project", { project_dir: "" }],
+    ["ui_get_settings", { extra: true }],
+    ["ui_save_settings", { theme: "sepia" }],
+    ["ui_save_settings", { language: "ja" }],
+    ["ui_save_settings", { defaultAspect: "16:10" }],
+    ["ui_save_settings", { defaultProjectsDir: 42 }],
+    ["ui_save_settings", { retentionCount: 0 }],
+    ["ui_save_settings", { retentionCount: 51 }],
+    ["ui_save_settings", { verifyWidth: 639 }],
+    ["ui_save_settings", { verifyWidth: 3841 }],
+    ["ui_save_settings", { project_dir: "" }],
+    ["ui_save_settings", { unexpected: true }],
+    ["ui_run_doctor", { auto_setup: "yes" }],
+    ["ui_run_doctor", { extra: 1 }],
   ];
   for (const [name, args] of invalid) {
     const result = await call(name, args);
